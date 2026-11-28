@@ -177,26 +177,8 @@ def init_db() -> None:
                     ),
                 )
 
-        # Seed a few helpful initial reviews if table is empty
-        rev_count = conn.execute("SELECT COUNT(*) AS c FROM reviews").fetchone()["c"]
-        if rev_count == 0:
-            seed_reviews = [
-                ("beijing", "林小满", 5, 10, "十月去北京银杏刚黄，故宫提前七天蹲点抢到了上午场，慕田峪长城确实比八达岭清净很多。", 12),
-                ("chengdu", "阿泽在路上", 5, 4, "熊猫基地一定七点半开门就冲，十点以后大熊猫基本都在睡觉。晚上去社区老火锅比景区里香太多。", 9),
-                ("hangzhou", "西溪慢游", 5, 3, "三月底环西湖骑行太舒服了，灵隐寺建议早上七点前到，几乎不用排队。", 7),
-                ("harbin", "北境观察员", 5, 1, "一月冰雪大世界亮灯那一刻真的很震撼，但暖宝宝和防风面罩一定要带够，手机在室外容易掉电。", 15),
-                ("xian", "长安客", 4, 9, "陕历博确实难约，建议同时备选西安博物院；《长恨歌》夜场演出非常值回票价。", 6),
-            ]
-            for dest_id, author, rating, month, content, likes in seed_reviews:
-                exists = conn.execute("SELECT 1 FROM destinations WHERE id = ?", (dest_id,)).fetchone()
-                if exists:
-                    conn.execute(
-                        """
-                        INSERT INTO reviews (dest_id, user_id, author_name, rating, visit_month, content, likes, created_at)
-                        VALUES (?, NULL, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (dest_id, author, rating, month, content, likes, now_iso()),
-                    )
+        # 编辑精选出行提示由前端从 destinations.json 的真实字段生成并标注来源，
+        # 不再向 reviews 表植入虚构的"旅友点评"。此表只保存真实用户提交的内容。
 
 
 init_db()
