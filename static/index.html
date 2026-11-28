@@ -422,12 +422,28 @@
         <div id="cmsHeaderActions" class="flex items-center gap-2"></div>
       </div>
 
-      <div id="cmsGate" class="hidden bg-white rounded-3xl border border-[#E8E2D9] p-8 text-center space-y-3">
-        <div class="w-12 h-12 rounded-2xl bg-[#FAF8F5] mx-auto flex items-center justify-center text-[#C84B31]">
-          <i data-lucide="lock" class="w-6 h-6"></i>
+      <div id="cmsGate" class="hidden bg-white rounded-3xl border border-[#E8E2D9] p-6 sm:p-8 max-w-md mx-auto space-y-4">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-[#FAF8F5] mx-auto flex items-center justify-center text-[#C84B31]">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <div class="text-base font-semibold">需要管理员权限才能管理目的地数据</div>
+          <p class="text-xs text-[#5C6370]">请在下方输入管理员账号与密码登录。</p>
         </div>
-        <div class="text-base font-semibold">需要管理员权限才能管理目的地数据</div>
-        <p class="text-sm text-[#5C6370]">请在下方输入管理员账号与密码登录。</p>
+        <form id="cmsInlineLoginForm" class="space-y-3 text-left">
+          <div>
+            <label class="block text-xs font-medium text-[#5C6370] mb-1">管理员用户名</label>
+            <input id="cmsLoginUser" type="text" required value="admin" placeholder="admin" class="w-full px-3.5 py-2 rounded-xl border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#C84B31]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#5C6370] mb-1">管理员密码</label>
+            <input id="cmsLoginPass" type="password" required placeholder="输入管理员密码" class="w-full px-3.5 py-2 rounded-xl border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#C84B31]" />
+          </div>
+          <div id="cmsLoginErr" class="hidden text-xs text-[#C84B31] bg-[#C84B31]/10 px-3 py-2 rounded-xl"></div>
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1A1D21] hover:bg-[#C84B31] text-white text-sm font-semibold transition">登录后台</button>
+          </div>
+        </form>
       </div>
 
       <div id="cmsContent" class="hidden bg-white rounded-3xl border border-[#E8E2D9] overflow-hidden shadow-sm">
@@ -500,7 +516,7 @@
       <form id="authForm" class="p-6 space-y-4">
         <div>
           <label class="block text-xs font-medium text-[#5C6370] mb-1">用户名</label>
-          <input id="authUsername" type="text" required placeholder="输入用户名" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#C84B31]" />
+          <input id="authUsername" type="text" required placeholder="输入用户名（管理员：admin）" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#C84B31]" />
         </div>
         <div id="authDisplayNameWrap" class="hidden">
           <label class="block text-xs font-medium text-[#5C6370] mb-1">显示昵称</label>
@@ -776,6 +792,7 @@
         activeDestId: null,
         activeItinTab: "threeDays",
         activeReviews: [],
+        likedReviewIds: loadSaved("shx_liked_reviews", []),
         reviewRatingInput: 5,
         calcPeople: 2,
         calcDays: 3,
@@ -959,7 +976,7 @@
                 <span class="text-4xl font-bold tracking-widest opacity-25">${esc(dest.name)}</span>
                 <span class="text-xs tracking-widest opacity-60 mt-1">${esc(dest.province)} · ${esc(dest.region)}</span>
               </div>
-              ${imgUrl ? `<img src="${esc(imgUrl)}" data-fallback="${esc(fallbackUrl)}" alt="${esc(dest.name)}" loading="lazy" class="dest-img relative z-10 w-full h-full object-cover" />` : ""}
+              ${imgUrl ? `<img src="${esc(imgUrl)}" data-fallback="${esc(fallbackUrl)}" alt="${esc(dest.name)}" loading="lazy" decoding="async" class="dest-img relative z-10 w-full h-full object-cover opacity-0 transition-opacity duration-300" />` : ""}
               <div class="absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none"></div>
 
               <div class="absolute top-3 left-3 right-3 z-30 flex items-center justify-between gap-2">
@@ -1025,6 +1042,9 @@
 
       function attachImageFallbacks(root) {
         root.querySelectorAll("img.dest-img").forEach(img => {
+          const reveal = () => img.classList.remove("opacity-0");
+          if (img.complete && img.naturalWidth > 0) reveal();
+          img.addEventListener("load", reveal);
           img.addEventListener("error", function () {
             const fb = this.dataset.fallback;
             if (fb && this.src !== fb) {
@@ -1187,7 +1207,7 @@
               <div class="absolute inset-0 flex flex-col items-center justify-center text-white/25 select-none pointer-events-none">
                 <span class="text-6xl font-bold tracking-widest">${esc(dest.name)}</span>
               </div>
-              ${imgUrl ? `<img src="${esc(imgUrl)}" data-fallback="${esc(fallbackUrl)}" alt="${esc(dest.name)}" class="dest-img relative z-10 w-full h-full object-cover" />` : ""}
+              ${imgUrl ? `<img src="${esc(imgUrl)}" data-fallback="${esc(fallbackUrl)}" alt="${esc(dest.name)}" decoding="async" class="dest-img relative z-10 w-full h-full object-cover opacity-0 transition-opacity duration-300" />` : ""}
               <div class="absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/25 to-black/20"></div>
 
               <div class="absolute top-4 left-4 right-4 z-30 flex items-center justify-between gap-2">
@@ -1441,7 +1461,7 @@
                         </div>
                         <p class="text-sm text-[#1A1D21] leading-relaxed">${esc(r.content)}</p>
                       </div>
-                      <button type="button" class="like-rev-btn px-2.5 py-1 rounded-lg bg-[#FAF8F5] hover:bg-[#C84B31]/10 hover:text-[#C84B31] text-xs text-[#5C6370] shrink-0 transition" data-rid="${r.id}">
+                      <button type="button" class="like-rev-btn px-2.5 py-1 rounded-lg text-xs shrink-0 transition ${state.likedReviewIds.includes(r.id) ? "bg-[#C84B31]/15 text-[#C84B31] font-semibold" : "bg-[#FAF8F5] hover:bg-[#C84B31]/10 hover:text-[#C84B31] text-[#5C6370]"}" data-rid="${r.id}">
                         👍 ${r.likes}
                       </button>
                     </div>
@@ -1545,10 +1565,21 @@
         body.querySelectorAll(".like-rev-btn").forEach(btn => {
           btn.addEventListener("click", async () => {
             const rid = Number(btn.dataset.rid);
-            const res = await ApiClient.likeReview(rid);
-            const target = state.activeReviews.find(r => r.id === rid);
-            if (target) target.likes = res.likes;
-            renderDetailModal(dest);
+            if (state.likedReviewIds.includes(rid)) {
+              showToast("你已经给这条点评点过赞啦");
+              return;
+            }
+            try {
+              const res = await ApiClient.likeReview(rid);
+              const target = state.activeReviews.find(r => r.id === rid);
+              if (target) target.likes = res.likes;
+              state.likedReviewIds.push(rid);
+              saveKey("shx_liked_reviews", state.likedReviewIds);
+              renderDetailModal(dest);
+              showToast("感谢点赞！");
+            } catch (err) {
+              showToast(err.message || "点赞失败，请先登录");
+            }
           });
         });
       }
@@ -1727,7 +1758,7 @@
         const url = style === "sat"
           ? "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
           : "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}";
-        mapTileLayer = L.tileLayer(url, { subdomains: ["1", "2", "3", "4"], attribution: "底图 © 高德地图 (GCJ-02)" }).addTo(mapInstance);
+        mapTileLayer = L.tileLayer(url, { subdomains: ["1", "2", "3", "4"], attribution: "底图 © 高德地图 (GCJ-02)", errorTileUrl: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" }).addTo(mapInstance);
         document.getElementById("mapTileStdBtn").className = style === "std" ? "px-3 py-1.5 rounded-xl text-xs font-medium bg-[#1A1D21] text-white" : "px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-[#E8E2D9] text-[#1A1D21]";
         document.getElementById("mapTileSatBtn").className = style === "sat" ? "px-3 py-1.5 rounded-xl text-xs font-medium bg-[#1A1D21] text-white" : "px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-[#E8E2D9] text-[#1A1D21]";
       }
@@ -1987,6 +2018,28 @@
         });
 
         // CMS events
+        document.getElementById("cmsInlineLoginForm").addEventListener("submit", async e => {
+          e.preventDefault();
+          const u = document.getElementById("cmsLoginUser").value.trim();
+          const p = document.getElementById("cmsLoginPass").value;
+          const errEl = document.getElementById("cmsLoginErr");
+          errEl.classList.add("hidden");
+          try {
+            const user = await ApiClient.login(u, p);
+            if (user.role !== "admin") {
+              errEl.textContent = "该账号不是管理员，请使用 admin 账号登录";
+              errEl.classList.remove("hidden");
+              return;
+            }
+            state.user = user;
+            state.wishlist = await ApiClient.getWishlist();
+            renderAuthArea(); renderCms(); renderWishlist();
+            showToast("管理员登录成功");
+          } catch (err) {
+            errEl.textContent = err.message || "用户名或密码错误";
+            errEl.classList.remove("hidden");
+          }
+        });
         document.getElementById("cmsSearchInput").addEventListener("input", e => { state.cmsSearch = e.target.value; renderCms(); });
         document.getElementById("closeCmsModalBtn").addEventListener("click", () => document.getElementById("cmsModal").classList.add("hidden"));
         document.getElementById("cmsCancelBtn").addEventListener("click", () => document.getElementById("cmsModal").classList.add("hidden"));

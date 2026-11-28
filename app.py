@@ -278,7 +278,9 @@ class DestinationUpsert(BaseModel):
 def health() -> Dict[str, Any]:
     with get_conn() as conn:
         c = conn.execute("SELECT COUNT(*) AS c FROM destinations").fetchone()["c"]
-    return {"status": "ok", "destinations": c, "mode": "server"}
+    img_dir = STATIC_DIR / "images"
+    local_imgs = len(list(img_dir.glob("*.jpg"))) + len(list(img_dir.glob("*.png"))) if img_dir.exists() else 0
+    return {"status": "ok", "destinations": c, "localImages": local_imgs, "mode": "server"}
 
 
 @app.get("/api/destinations")
